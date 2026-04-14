@@ -1,0 +1,334 @@
+Metadata-Version: 2.4
+Name: monocular-vo-slam
+Version: 0.1.0
+Summary: Real-time Monocular Visual SLAM with Deep Learning-based Feature Extraction
+Author-email: Master's Student <student@example.com>
+License: MIT
+Requires-Python: >=3.14
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=2.0
+Requires-Dist: opencv-python>=4.10.0
+Requires-Dist: scipy>=1.14
+Requires-Dist: torch>=2.5
+Requires-Dist: torchvision>=0.20
+Requires-Dist: lightglue @ git+https://github.com/cvg/LightGlue.git
+Requires-Dist: pyqt6>=6.7
+Requires-Dist: pyqtgraph>=0.13
+Requires-Dist: open3d>=0.18
+Requires-Dist: loguru>=0.7
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: pandas>=2.2
+Requires-Dist: tqdm>=4.66
+Requires-Dist: huggingface-hub>=0.25
+Requires-Dist: evo>=1.20
+Requires-Dist: pyg2o>=0.0.3
+Requires-Dist: gtsam>=4.2
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-cov>=5.0; extra == "dev"
+Requires-Dist: mypy>=1.11; extra == "dev"
+Requires-Dist: ruff>=0.6; extra == "dev"
+Requires-Dist: pre-commit>=3.8; extra == "dev"
+
+# Monocular Visual Odometry & SLAM System
+
+Real-time monocular visual SLAM system with deep learning-based feature extraction, optimized for Windows 10/11.
+
+## Architecture Overview
+
+```
+monocular_vo_slam/
+├── src/
+│   ├── main.py                 # Entry point (CLI + GUI)
+│   ├── config.py               # Configuration management (dataclasses + YAML)
+│   ├── core/
+│   │   ├── camera.py           # Camera model, undistortion, photometric calibration
+│   │   ├── features.py         # Deep learning feature extraction (LightGlue/SuperPoint)
+│   │   ├── vo.py               # Visual odometry (Essential matrix, PnP, RANSAC)
+│   │   ├── mapping.py          # Sparse/semi-dense map, keyframe management
+│   │   ├── loop_closure.py     # Loop closure detection (appearance-based)
+│   │   ├── optimization.py     # Bundle adjustment, pose graph optimization
+│   │   └── tracker.py          # Main SLAM tracker (coordinates all components)
+│   ├── io/
+│   │   ├── dataset.py          # TUM dataset reader
+│   │   ├── video_source.py     # Video/camera input abstraction
+│   │   └── trajectory_io.py    # Trajectory read/write (TUM format)
+│   ├── logging/
+│   │   ├── runtime_logger.py   # Runtime performance logging (FPS, timings)
+│   │   └── slam_logger.py      # SLAM-specific logging (poses, keyframes, LC events)
+│   ├── evaluation/
+│   │   ├── metrics.py          # ATE, RPE, drift calculations
+│   │   ├── baselines.py        # ORB-SLAM3, DSO baseline loading
+│   │   └── evaluation.py       # Full evaluation pipeline
+│   ├── gui/
+│   │   ├── main_window.py      # Main application window
+│   │   ├── settings_dialog.py  # Settings dialog
+│   │   ├── visualization3d.py  # 3D map & trajectory visualization (PyQtGraph/OpenGL)
+│   │   └── source_dialog.py    # Video source selection dialog
+│   ├── cli/
+│   │   └── dataset_cli.py      # CLI tool for dataset inspection
+│   └── utils/
+│       ├── geometry.py         # SO(3), SE(3), quaternion utilities
+│       ├── profiler.py         # Performance profiling
+│       └── math_utils.py       # Linear algebra, similarity transform
+├── tests/                      # Unit tests
+├── config.yaml                 # Default configuration
+├── FORMULAS.md                 # Mathematical formulas and derivations
+├── pyproject.toml
+└── requirements.txt
+```
+
+## Features
+
+| Feature | Implementation |
+|---------|---------------|
+| **Deep Learning Features** | LightGlue (SuperPoint backbone) with ORB fallback |
+| **Real-time Processing** | Async pipeline, GPU acceleration, frame skipping |
+| **Dual Logging** | Separate runtime (performance) and SLAM (algorithm state) loggers |
+| **GUI Interface** | PyQt6 with source selection, settings, 3D visualization |
+| **Evaluation** | ATE, RPE, drift metrics with ORB-SLAM3/DSO baseline comparison |
+| **Open Source** | All dependencies are open-source |
+
+## Installation
+
+### Prerequisites
+
+- Python 3.14+ 
+- Windows 10/11
+- CUDA-capable GPU (recommended for real-time, optional)
+
+### Step-by-step Installation
+
+```bash
+# Navigate to project directory
+cd monocular_vo_slam
+
+# Create virtual environment
+python -m venv venv
+venv\Scripts\activate
+
+# Upgrade pip
+python -m pip install --upgrade pip
+
+# Install core dependencies
+pip install -r requirements.txt
+
+# OR install with all features
+pip install -e .
+
+# For development (tests, linting)
+pip install -e ".[dev]"
+```
+
+### Optional: LightGlue (Deep Learning Features)
+
+```bash
+pip install git+https://github.com/cvg/LightGlue.git
+```
+
+## Usage
+
+### GUI Mode (Recommended)
+
+```bash
+python -m src.main --gui
+```
+
+This opens the main window where you can:
+1. Click **📁 Select Source** to choose input
+2. Click **⚙ Settings** to adjust parameters
+3. Click **▶ Start** to begin processing
+
+### CLI Mode — Dataset
+
+```bash
+python -m src.main --source dataset --dataset-path "path/to/sequence_01"
+```
+
+### CLI Mode — Video File
+
+```bash
+python -m src.main --source video --video-path "path/to/video.mp4"
+```
+
+### CLI Mode — Live Camera
+
+```bash
+python -m src.main --source camera --camera-index 0
+```
+
+### Evaluation Mode
+
+```bash
+python -m src.main --eval --source dataset --dataset-path "path/to/sequence_01"
+```
+
+### Dataset CLI Tool
+
+```bash
+# Show sequence info
+python -m src.cli.dataset_cli info "path/to/sequence_01"
+
+# Validate sequence integrity
+python -m src.cli.dataset_cli validate "path/to/sequence_01"
+
+# List all sequences
+python -m src.cli.dataset_cli list "path/to/dataset/root"
+```
+
+## Configuration
+
+All settings are in `config.yaml`. Key parameters:
+
+### Camera
+```yaml
+camera:
+  width: 640          # Processing resolution width
+  height: 480         # Processing resolution height
+  fx_norm: 0.349153   # Normalized focal length (TUM dataset)
+  fy_norm: 0.436593
+  cx_norm: 0.493140   # Normalized principal point
+  cy_norm: 0.499021
+  k: 0.933271         # Fisheye distortion coefficient
+```
+
+### Features
+```yaml
+features:
+  method: "lightglue"   # Feature extraction method
+  max_keypoints: 2048   # Max keypoints per frame
+  match_threshold: 0.2  # Match confidence threshold
+  use_gpu: true         # GPU acceleration
+```
+
+### Visual Odometry
+```yaml
+vo:
+  min_inliers: 30        # Min inliers for valid pose
+  ransac_iterations: 100 # RANSAC iterations
+  ransac_threshold: 2.0  # Reprojection threshold (pixels)
+  mode: "hybrid"         # essential | pnp | hybrid
+```
+
+### Mapping
+```yaml
+mapping:
+  type: "semi_dense"     # sparse | semi_dense | dense
+  max_points: 50000      # Max map points
+  ba_frequency: 10       # Bundle adjustment every N frames
+  local_ba_window: 20    # Local BA window size
+```
+
+## Performance
+
+### Expected Performance (NVIDIA RTX 3060)
+
+| Mode | Resolution | FPS | Notes |
+|------|-----------|-----|-------|
+| ORB fallback | 640×480 | 30+ | CPU only |
+| LightGlue | 640×480 | 15-25 | GPU |
+| LightGlue | 320×240 | 25-30 | GPU |
+
+### Optimization Tips
+
+1. **Reduce resolution**: `width: 320, height: 240` for faster processing
+2. **Fewer keypoints**: `max_keypoints: 1024` instead of 2048
+3. **Frame skipping**: `frame_skip: 2` to process every 2nd frame
+4. **Disable BA**: `ba_frequency: 0` for pure odometry mode
+5. **CPU mode**: `use_gpu: false` if no GPU available
+
+## Evaluation
+
+The evaluation pipeline computes:
+
+| Metric | Description |
+|--------|-------------|
+| **ATE** | Absolute Trajectory Error (RMSE after alignment) |
+| **RPE** | Relative Pose Error (translational + rotational) |
+| **Drift** | Percentage drift per 100m |
+
+Baselines are loaded from the TUM dataset's ORB-SLAM and DSO results.
+
+### Running Evaluation
+
+```bash
+python -m src.main --eval \
+  --source dataset \
+  --dataset-path "Monocular Visual Odometry Dataset/sequence_01" \
+  --output-dir eval_results
+```
+
+### Results
+
+Results are saved to `eval_results/`:
+- `evaluation_results.json` — Full metrics
+- `trajectory.txt` — Estimated trajectory (TUM format)
+- `logs/` — Runtime and SLAM logs
+
+## Project Structure Details
+
+### Core Pipeline
+
+1. **Frontend**: Feature extraction → Matching → Pose estimation (PnP/Essential)
+2. **Backend**: Keyframe selection → Map management → Bundle adjustment
+3. **Loop Closure**: Appearance-based detection → Pose graph optimization
+
+### Logging System
+
+Two independent loggers:
+
+- **RuntimeLogger**: Performance metrics (FPS, frame times, memory, stage timings)
+- **SLAMLogger**: Algorithm state (poses, keyframes, loop closures, BA results)
+
+Logs are saved to `logs/` directory with timestamps.
+
+### 3D Visualization
+
+The visualization window shows:
+- **Green trajectory**: Camera path (blue=start → red=end)
+- **White points**: Map point cloud
+- **Green wireframes**: Recent keyframe poses
+- Real-time FPS and point count
+
+## Testing
+
+```bash
+# Run all tests
+pytest tests/
+
+# Run with coverage
+pytest tests/ --cov=src --cov-report=html
+```
+
+## Mathematical Details
+
+All formulas, derivations, and theoretical guarantees are documented in `FORMULAS.md`, including:
+- Camera model and distortion correction
+- Essential matrix and 5-point algorithm
+- PnP (EPnP) with RANSAC
+- Triangulation (DLT)
+- Bundle adjustment (Levenberg-Marquardt)
+- Pose graph optimization
+- Similarity transform (Umeyama)
+- ATE, RPE, and drift metrics
+
+## Comparison with State-of-the-Art
+
+| System | Method | Features | Backend |
+|--------|--------|----------|---------|
+| ORB-SLAM3 | Hand-crafted | ORB | BA + PGO |
+| DSO | Direct | Photometric error | Sliding window BA |
+| MonoGS | Deep | Gaussian splatting | Differentiable rendering |
+| MASt3R-SLAM | Deep | MASt3R features | Dense mapping |
+| **Our system** | **Deep** | **LightGlue** | **BA + PGO** |
+
+## License
+
+MIT
+
+## References
+
+1. Engel, J., Koltun, V., Cremers, D. "Direct Sparse Odometry", TPAMI 2018
+2. Mur-Artal, R., Tardós, J.D. "ORB-SLAM2: An Open-Source SLAM System", T-RO 2017
+3. Lindenberger, P. et al. "LightGlue: Local Feature Matching at Light Speed", ICCV 2023
+4. Umeyama, S. "Least-Squares Estimation of Transformation Parameters", TPAMI 1991

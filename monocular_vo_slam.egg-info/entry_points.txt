@@ -1,0 +1,4 @@
+[console_scripts]
+slam-app = src.main:main
+slam-dataset = src.cli.dataset_cli:main
+slam-eval = src.evaluation.run_evaluation

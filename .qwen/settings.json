@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python *)",
+      "Bash(venv\\scripts\\python *)",
+      "Bash(findstr *)",
+      "Bash(taskkill *)",
+      "Bash(del *)",
+      "Bash(dir *)"
+    ]
+  },
+  "$version": 3
+}

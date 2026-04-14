@@ -1,0 +1,86 @@
+# Configuration for Monocular VO/SLAM — optimized for CPU-only FPV drone indoor video
+
+camera:
+  width: 640
+  height: 480
+  # Default pinhole intrinsics for generic FPV drone camera.
+  # Approximate ~90-degree horizontal FOV wide-angle lens.
+  # For a real camera, calibrate with OpenCV chessboard and replace these.
+  fx_norm: 0.75        # fx/width ≈ 0.75 for ~90° HFOV
+  fy_norm: 0.75        # fy/height (square pixels)
+  cx_norm: 0.5         # principal point at image center
+  cy_norm: 0.5
+  k: 0.0               # no distortion correction for generic video
+  sensor_width: 1280
+  sensor_height: 720
+
+source:
+  type: video
+  dataset_path: ""
+  video_path: ""
+  camera_index: 0
+
+features:
+  method: orb            # ORB is fast and reliable on CPU
+  max_keypoints: 500     # balanced for CPU performance
+  match_threshold: 0.6   # ORB confidence threshold (higher = stricter)
+  use_gpu: false
+  device: cpu
+
+vo:
+  min_inliers: 10        # lower threshold for indoor FPV (rapid motion)
+  ransac_iterations: 200 # robust RANSAC for CPU
+  ransac_threshold: 3.0  # pixels — relaxed for more inliers
+  min_baseline: 0.01     # minimum triangulation baseline (meters, arbitrary scale)
+  mode: essential        # CPU: fast essential matrix tracking
+
+mapping:
+  type: sparse
+  max_points: 10000      # bounded memory for long videos
+  min_triangulation_angle: 1.0
+  max_reprojection_error: 4.0
+  ba_frequency: 0        # disabled for CPU performance
+  local_ba: false
+  local_ba_window: 20
+
+loop_closure:
+  enabled: false         # disabled on CPU — requires deep features
+  method: hog
+  min_temporal_gap: 50
+  threshold: 0.5
+  pose_graph_optimization: false
+
+logging:
+  level: INFO
+  log_dir: logs
+  save_slam_logs: true
+  save_trajectory: true
+  format: "[{time:YYYY-MM-DD HH:mm:ss}] [{level}] {message}"
+
+evaluation:
+  run_evaluation: false
+  metrics:
+    - ate
+    - rpe
+    - drift
+  compare_baselines: false
+  baseline_dir: ""
+
+gui:
+  enabled: true
+  update_rate: 10
+  show_trajectory: true
+  show_map_points: true
+  show_camera_model: true
+  point_size: 2.0
+  color_by_depth: false
+  show_fps: true
+
+performance:
+  target_fps: 30
+  async_feature_extraction: false
+  num_workers: 1
+  frame_skip: 0            # 0 = process every frame
+  profile: false
+
+output_dir: output
